@@ -240,6 +240,13 @@ def create_app(cfg: Config, desk: Desk | None = None) -> FastAPI:
         return {"ok": True}
 
     # ---------------- plan, alarms, timers, ring, scores ----------------
+    @app.post("/api/calendar/refresh", dependencies=U)
+    def calendar_refresh():
+        if not desk.calendar.sources:
+            raise HTTPException(400, "Add your calendar's secret iCal address under [calendar] in desk.toml")
+        desk.calendar.spawn(desk.calendar.refresh)
+        return {"ok": True}
+
     @app.post("/api/plan", dependencies=U)
     def plan_save(block: dict = Body(..., embed=True)):
         return {"id": run(s.save_block, block)}
@@ -295,6 +302,17 @@ def create_app(cfg: Config, desk: Desk | None = None) -> FastAPI:
     @app.post("/api/viewer/open", dependencies=U)
     def viewer_open(url: str = Body(..., embed=True)):
         run(desk.viewer.show, url)
+        return {"ok": True}
+
+    @app.post("/api/viewer/type", dependencies=D)
+    def viewer_type(text: str = Body(""), enter: bool = Body(False)):
+        """Type into the page open on the Pi from a phone or the Mac (sign-in codes, emails)."""
+        if not desk.viewer.open:
+            raise HTTPException(409, "Nothing is open on the desk screen")
+        if text:
+            run(desk.viewer.type_text, text)
+        if enter:
+            run(desk.viewer.press, "Enter")
         return {"ok": True}
 
     @app.post("/api/viewer/back", dependencies=U)

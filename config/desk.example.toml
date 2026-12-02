@@ -14,6 +14,8 @@ remote_key = ""
 backlight_power = "/sys/class/backlight/10-0045/bl_power"
 touch_device = "/dev/input/event4"
 idle_timeout_s = 600
+standby = "aod"      # "aod" = dim always-on display when idle, "off" = backlight off
+aod_brightness = 12  # percent
 theme = "auto"        # auto, day, night
 night_from = 19
 day_from = 7
@@ -67,6 +69,13 @@ scan_subnet = ""
 # Optional. Only the old v5 battery/bookmark/session data lives here.
 key_path = ""
 database_url = "https://draftsman-matterdesk-default-rtdb.firebaseio.com/"
+
+[calendar]
+# Google Calendar: Settings, click your calendar, "Secret address in iCal format".
+# Add one link per calendar (school timetable, personal, ...). Keep them secret.
+ics_urls = []
+names = []           # optional, e.g. ["Personal", "School"]
+remind_min = 10      # chime before timed events, 0 = off
 
 [ota]
 repo_url = "https://github.com/parthchhabraa/DraftsmanMatterDesk.git"

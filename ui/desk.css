@@ -378,6 +378,31 @@ input.field, textarea.field { border: 0; outline: 0; user-select: text; -webkit-
 .ringview .rbtns { margin-top: 14px; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .ringview .rbtns .pad { min-width: 150px; min-height: 60px; font-size: 17px; }
 
+/* ------------------------------------------------------------------ v6.2: calendar */
+.dial .calev { fill: none; stroke: var(--silk); stroke-width: 3; }
+.evday { padding: 4px 0 8px; }
+.evhead { font-size: 13px; color: var(--copper); padding: 8px 0 4px; border-bottom: 1px solid var(--trace); }
+.evrow { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--trace); min-height: 50px; }
+.evrow.past { color: var(--silk-faint); }
+.evrow.past .dim { color: var(--silk-faint); }
+.evrow.live .evtime { color: var(--led-ok); }
+.evtime { width: 76px; flex: none; font-size: 14px; }
+.evmark { width: 4px; align-self: stretch; flex: none; background: var(--silk); }
+.evmark.c1 { background: var(--copper); } .evmark.c2 { background: var(--led-ok); }
+.evmark.plan { background: transparent; box-shadow: inset 0 0 0 1px var(--trace-hi); }
+.evmark.plan.study { background: var(--trace-hi); }
+.mlist .evtime { width: 60px; font-size: 13px; }
+.mlist .evrow { gap: 8px; }
+.mgrid { display: grid; grid-template-columns: repeat(7, 42px); gap: 3px; margin-top: 6px; }
+.mwd { text-align: center; font-size: 11px; color: var(--silk-faint); padding-bottom: 2px; }
+.mcell { height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: var(--r); font-size: 15px; box-shadow: inset 0 0 0 1px var(--trace); }
+.mcell.out { color: var(--silk-faint); box-shadow: none; }
+.mcell.today { color: var(--copper); font-weight: 700; }
+.mcell.sel { background: var(--copper); color: var(--copper-ink); box-shadow: none; }
+.mcell .dots { display: flex; gap: 3px; height: 4px; }
+.mcell .dots i { width: 4px; height: 4px; background: var(--silk-dim); }
+.mcell.sel .dots i { background: var(--copper-ink); }
+
 /* ------------------------------------------------------------------ overlays */
 #layer:empty { display: none; }
 .sheet-bg { position: fixed; inset: 0; background: rgba(4, 14, 10, .78); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }

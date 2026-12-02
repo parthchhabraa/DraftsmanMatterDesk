@@ -76,7 +76,7 @@ async function toggleMic(btn) {
 }
 
 export default {
-  id: "ask", label: "Ask", des: "U4", title: "Ask the brain",
+  id: "ask", label: "Ask", des: "U5", title: "Ask the brain",
   topics: ["brain"],
   mount(root, k) {
     keys = k;

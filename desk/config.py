@@ -34,6 +34,9 @@ class Display:
     backlight_brightness: str = "/sys/class/backlight/10-0045/brightness"
     touch_device: str = "/dev/input/event4"
     idle_timeout_s: int = 600
+    # What the screen does when idle: "aod" = dim always-on display, "off" = backlight off.
+    standby: str = "aod"
+    aod_brightness: int = 12      # percent of full brightness while the always-on display shows
     # "auto" switches the sheet to night ink between night_from and day_from (24h clock).
     theme: str = "auto"
     night_from: int = 19
@@ -112,6 +115,14 @@ class Firebase:
 
 
 @dataclass
+class Calendar:
+    # Secret iCal addresses. Google Calendar: Settings, pick the calendar, "Secret address in iCal format".
+    ics_urls: list = field(default_factory=list)
+    names: list = field(default_factory=list)   # optional label per link, same order
+    remind_min: int = 10                        # chime this many minutes before a timed event, 0 = off
+
+
+@dataclass
 class Ota:
     repo_url: str = "https://github.com/parthchhabraa/DraftsmanMatterDesk.git"
     branch: str = "main"
@@ -131,6 +142,7 @@ class Config:
     study: Study = field(default_factory=Study)
     network: Network = field(default_factory=Network)
     firebase: Firebase = field(default_factory=Firebase)
+    calendar: Calendar = field(default_factory=Calendar)
     ota: Ota = field(default_factory=Ota)
 
     @property

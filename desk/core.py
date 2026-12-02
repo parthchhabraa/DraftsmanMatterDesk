@@ -3,6 +3,7 @@ from __future__ import annotations
 from .config import Config
 from .engines.airplay import AirplayEngine
 from .engines.brain import BrainEngine
+from .engines.calendar import CalendarEngine
 from .engines.clockwork import ClockEngine
 from .engines.devices import DevicesEngine
 from .engines.firebase_link import FirebaseLink
@@ -15,7 +16,7 @@ from .engines.viewer import ViewerEngine
 from .engines.weather import WeatherEngine
 from .hub import Hub
 
-VERSION = "6.1.0"
+VERSION = "6.2.0"
 
 
 class Desk:
@@ -36,8 +37,9 @@ class Desk:
         self.network = NetworkEngine(self)
         self.viewer = ViewerEngine(self)
         self.clock = ClockEngine(self)
+        self.calendar = CalendarEngine(self)
         self.engines = [self.system, self.airplay, self.weather, self.spotify, self.store,
-                        self.brain, self.devices, self.study, self.network, self.viewer, self.clock]
+                        self.brain, self.devices, self.study, self.network, self.viewer, self.clock, self.calendar]
 
     def call_ui(self, fn, *args):
         """Engines are thread-safe; kept as one place to hop threads if that changes."""
@@ -48,6 +50,7 @@ class Desk:
                                   "theme": self.cfg.display.theme, "night_from": self.cfg.display.night_from,
                                   "day_from": self.cfg.display.day_from,
                                   "murmur": bool(self.cfg.murmur.url) or self.cfg.demo,
+                                  "standby": self.cfg.display.standby,
                                   "location": self.cfg.location.name})
         for e in self.engines:
             try:

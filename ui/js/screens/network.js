@@ -98,7 +98,7 @@ function paintKeys(st) {
 }
 
 const page = {
-  id: "network", label: "Network", des: "U5", title: "Network",
+  id: "network", label: "Network", des: "U7", title: "Network",
   topics: ["tailnet", "adguard", "lan", "dpn", "brain"],
   mount(root, k, opts) {
     keys = k; if (opts.tab) tab = opts.tab;

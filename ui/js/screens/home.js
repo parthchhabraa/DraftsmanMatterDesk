@@ -58,6 +58,13 @@ function dial(st) {
     const f0 = epochFrac(b.start), f1 = Math.min(0.9995, f0 + (b.end - b.start) / 86400);
     if (f1 > f0) svg.append(s("path", { d: arc(f0, f1, b.kind === "fixed" ? 124.5 : 116), class: `plan ${b.kind}` }));
   }
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const s0 = d0.getTime() / 1000;
+  for (const e of st.calendar?.events || []) {
+    if (e.all_day || e.end <= s0 || e.start >= s0 + 86400) continue;
+    const f0 = Math.max(0, (e.start - s0) / 86400), f1 = Math.min(0.9995, (e.end - s0) / 86400);
+    if (f1 > f0) svg.append(s("path", { d: arc(f0, Math.max(f1, f0 + 0.004), 124.5), class: "calev" }));
+  }
   for (const [start, secs] of sd?.today_blocks || []) {
     const f0 = epochFrac(start), f1 = Math.min(f0 + secs / 86400, nf);
     if (f1 > f0) svg.append(s("path", { d: arc(f0, Math.max(f1, f0 + 0.004), 116), class: "block" }));
@@ -127,17 +134,21 @@ const stop = (fn) => (e) => { e.stopPropagation(); fn(e); };
 function panels(st) {
   const out = {};
   const cds = (st.desk?.countdowns || []).filter((c) => c.days >= 0);
-  const nowS = Date.now() / 1000, blocks = st.plan?.blocks || [];
-  const cur = blocks.find((b) => b.start <= nowS && nowS < b.end), nxt = blocks.find((b) => b.start > nowS);
-  const at = (ts) => hhmm(new Date(ts * 1000).toTimeString().slice(0, 5));
+  const nowS = Date.now() / 1000;
+  const evs = (st.calendar?.events || []).filter((e) => !e.all_day && e.end > nowS && e.start < nowS + 86400 * 2).map((e) => ({ ...e, label: e.title, kind: "event" }));
+  const blocks = [...(st.plan?.blocks || []), ...evs].sort((a, b) => a.start - b.start);
+  // a calendar event beats a fixed block running at the same time
+  const live = blocks.filter((b) => b.start <= nowS && nowS < b.end);
+  const cur = live.find((b) => b.kind === "event") || live.find((b) => b.kind === "study") || live[0], nxt = blocks.find((b) => b.start > nowS);
+  const at = (ts) => { const d = new Date(ts * 1000), t = hhmm(d.toTimeString().slice(0, 5)); return d.toDateString() === new Date().toDateString() ? t : `tomorrow ${t}`; };
   const then = nxt ? `then ${nxt.label} at ${at(nxt.start)}` : "nothing after";
   let nowBody;
   if (cur) nowBody = h("div.nowline",
     h("div.grow", { style: { minWidth: 0 } }, h("div.ellip.big2", cur.label), h("div.sub.ellip", `until ${at(cur.end)}, ${then}`)),
     cur.kind === "study" && !st.timer ? h("button.pad.small", { onclick: stop((e) => act(e.currentTarget, () => api(`/api/plan/${cur.id}/start`, {}), `${cur.label} started`)) }, "Start") : null);
   else if (nxt) nowBody = [h("div.big2", "Free"), h("div.sub.ellip", `${nxt.label} at ${at(nxt.start)}`)];
-  else nowBody = h("div.sub", blocks.length ? "Plan is done for today" : "No plan yet. Build your day in Study, Plan");
-  out.now = row("Now", nowBody, () => go("study", { tab: "plan" }));
+  else nowBody = h("div.sub", blocks.length ? "Nothing else today" : "No plan yet. Build your day in Study, Plan");
+  out.now = row("Now", nowBody, () => go("calendar"));
 
   out.next = row("Next", cds.length
     ? [h("div.big", h("span.num", cds[0].days === 0 ? "Today" : cds[0].days), cds[0].days ? h("small", " days") : null),
@@ -189,7 +200,7 @@ function musicProgress() {
 
 export default {
   id: "home", label: "Home", des: "U1", title: "Desk",
-  topics: ["weather", "study", "timer", "desk", "music", "brain", "devices", "inbox", "plan"],
+  topics: ["weather", "study", "timer", "desk", "music", "brain", "devices", "inbox", "plan", "calendar"],
   mount(root) {
     els = { dial: h("div.dialwrap"), wx: h("div.wxrow"), actions: h("div.actions"), right: h("div.hright") };
     root.append(h("div.page.home2", h("div.hleft", els.dial, els.wx, els.actions), els.right));
@@ -200,7 +211,7 @@ export default {
   paintDial(st) {
     const t = st.timer, minute = Math.floor(Date.now() / 60000);
     // repaint each minute, and every second while a sprint is running
-    if (put(els.dial, [minute, t?.started, t?.paused, t ? Math.floor(t.elapsed / 30) : 0, st.study?.today_blocks, st.study?.goal_min, st.weather?.sunrise, use12(), st.plan?.blocks], () => dial(st))) {
+    if (put(els.dial, [minute, t?.started, t?.paused, t ? Math.floor(t.elapsed / 30) : 0, st.study?.today_blocks, st.study?.goal_min, st.weather?.sunrise, use12(), st.plan?.blocks, st.calendar?.events], () => dial(st))) {
       if (firstDraw) setTimeout(() => { firstDraw = false; els.dial.querySelector(".dial")?.classList.remove("draw"); }, 1400);
     }
   },
@@ -226,7 +237,7 @@ export default {
     const m = st.music;
     put(els.right, [st.desk?.countdowns, st.desk?.tasks?.filter((x) => !x.done).length, st.desk?.tasks?.find((x) => !x.done)?.id,
       m?.track, m?.state, m?.art, st.brain?.state, st.brain?.services, st.brain?.containers?.map((c) => c.state), Math.round(st.brain?.host?.cpu ?? -1),
-      st.inbox?.items?.length, st.devices, st.plan?.blocks, Math.floor(Date.now() / 60000), !!st.timer], () => [p.now, p.next, p.task, p.music, p.brain, p.devs]);
+      st.inbox?.items?.length, st.devices, st.plan?.blocks, st.calendar?.events, Math.floor(Date.now() / 60000), !!st.timer], () => [p.now, p.next, p.task, p.music, p.brain, p.devs]);
     musicProgress();
   },
 };

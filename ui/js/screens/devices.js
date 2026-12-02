@@ -19,7 +19,7 @@ function card(name, d, extra) {
 }
 
 export default {
-  id: "devices", label: "Devices", des: "U6", title: "Mac, iPhone, iPad",
+  id: "devices", label: "Devices", des: "U8", title: "Mac, iPhone, iPad",
   topics: ["devices"],
   mount(root, k) {
     keys = k;

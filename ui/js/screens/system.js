@@ -88,7 +88,7 @@ function paintKeys() {
 }
 
 const page = {
-  id: "system", label: "System", des: "U9", title: "System",
+  id: "system", label: "System", des: "U11", title: "System",
   topics: ["pi", "meta", "brain"],
   mount(root, k, opts) {
     keys = k; if (opts.tab) tab = opts.tab;

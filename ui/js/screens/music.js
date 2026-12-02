@@ -27,7 +27,7 @@ function volumeSlider(v) {
 }
 
 export default {
-  id: "music", label: "Music", des: "U7", title: "Spotify",
+  id: "music", label: "Music", des: "U9", title: "Spotify",
   topics: ["music", "airplay"],
   mount(root, k) {
     keys = k;

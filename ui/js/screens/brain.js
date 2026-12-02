@@ -67,7 +67,7 @@ function paintKeys(st) {
 }
 
 const page = {
-  id: "brain", label: "Brain", des: "U3", title: "draftsmanbrain",
+  id: "brain", label: "Brain", des: "U4", title: "draftsmanbrain",
   topics: ["brain", "inbox"],
   mount(root, k, opts) {
     keys = k; if (opts.tab) tab = opts.tab;

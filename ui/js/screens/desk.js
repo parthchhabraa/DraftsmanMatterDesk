@@ -134,7 +134,7 @@ function paintKeys() {
 }
 
 const page = {
-  id: "desk", label: "Desk", des: "U8", title: "Desk",
+  id: "desk", label: "Desk", des: "U10", title: "Desk",
   topics: ["desk", "timers"],
   unmount() { clearInterval(secTick); },
   mount(root, k, opts) {

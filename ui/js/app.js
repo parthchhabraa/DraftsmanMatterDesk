@@ -9,9 +9,10 @@ import devices from "./screens/devices.js";
 import music from "./screens/music.js";
 import desk from "./screens/desk.js";
 import claude from "./screens/claude.js";
+import calendar from "./screens/calendar.js";
 import system from "./screens/system.js";
 
-const PAGES = [home, study, brain, ask, claude, network, devices, music, desk, system];
+const PAGES = [home, study, calendar, brain, ask, claude, network, devices, music, desk, system];
 const pageEl = $("#page"), keysEl = $("#keys"), railEl = $("#rail"), stripEl = $("#strip"), board = $("#board");
 let current = null;
 let lastTouch = Date.now();

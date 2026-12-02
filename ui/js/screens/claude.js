@@ -38,21 +38,33 @@ function shelf(list) {
 }
 
 const page = {
-  id: "claude", label: "Claude", des: "U10", title: "Claude artifacts",
+  id: "claude", label: "Claude", des: "U6", title: "Claude artifacts",
   topics: ["desk", "viewer"],
   mount(root, k) {
     keys = k;
     els = { body: h("div.col.grow") };
     root.append(h("div.page", els.body));
-    keys.replaceChildren(
-      h("button.pad", { onclick: async () => {
-        const url = await textInput("Artifact link", "https://claude.ai/artifact/", { goLabel: "Add" });
-        if (url && url.trim().length > 30) act(null, () => api("/api/artifacts", { url: url.trim() }), "Added to the shelf");
-      } }, "Add link"),
-      h("div.spacer"),
-      h("div.klabel", KIOSK ? "Pages open full screen. Tap Back to desk, or triple-tap, to return." : "Pages open in a new tab."));
   },
   update(st) {
+    const v = st.viewer || {};
+    put(keys, [v.open, KIOSK], () => {
+      const base = [
+        h("button.pad", { onclick: async () => {
+          const url = await textInput("Artifact link", "https://claude.ai/artifact/", { goLabel: "Add" });
+          if (url && url.trim().length > 30) act(null, () => api("/api/artifacts", { url: url.trim() }), "Added to the shelf");
+        } }, "Add link")];
+      if (!KIOSK && v.open) base.push(h("div.klabel", "Open on the desk now"),
+        h("button.pad", { onclick: async () => {
+          const t = await textInput("Type on the desk screen", "", { placeholder: "email or sign-in code", goLabel: "Send" });
+          if (t) act(null, () => api("/api/viewer/type", { text: t, enter: false }), "Typed on the desk");
+        } }, "Type on desk"),
+        h("button.pad.ghost", { onclick: (e) => act(e.currentTarget, () => api("/api/viewer/type", { text: "", enter: true }), "Pressed Enter") }, "Press Enter"),
+        h("button.pad.ghost", { onclick: (e) => act(e.currentTarget, () => api("/api/viewer/back", {})) }, "Back to desk"));
+      base.push(h("div.spacer"), h("div.klabel", KIOSK
+        ? "Pages open full screen with a keyboard. Tap Back to desk, or triple-tap, to return."
+        : "Pages open in a new tab here. On the desk they open full screen."));
+      return base;
+    });
     const list = st.desk?.artifacts;
     const sc = els.body.querySelector(".scroll")?.scrollTop || 0;
     if (put(els.body, list || "sk", () => (list ? shelf(list) : h("div.col", skLines(5))))) {

@@ -64,3 +64,18 @@ open the artifact, tap Share, then Send to Desk.
 
 Penotron and Anamnis post to the same place on draftsmanbrain directly
 (`POST /inbox` on brain-api with `X-Brain-Token`, form fields `source` and `file`).
+
+
+## 4. Type on Desk (sign in to Claude on the desk)
+
+When the desk shows the claude.ai sign-in, it has its own touch keyboard. If you would
+rather type on your phone (or paste the email code), make this shortcut:
+
+1. **Ask for Input**, Text, prompt "Type on desk"
+2. **Get Contents of URL**
+   - URL: `http://matterdesk:8420/api/viewer/type`
+   - Method: `POST`
+   - Headers: `X-Device-Key` = your device key
+   - Request Body: `JSON`, `text` (Text) = *Provided Input*, `enter` (Boolean) = true
+
+The text goes into whatever box is focused on the desk screen, then presses Enter.

@@ -2,7 +2,8 @@
 
 The kiosk Chromium runs with --remote-debugging-port=9222 (bound to localhost).
 This engine keeps a DevTools session on the kiosk tab and:
-  - adds a "Back to desk" button to every page that is not the desk,
+  - adds a "Back to desk" button and a touch keyboard to every page that is not
+    the desk (page_tools.js), so the claude.ai sign-in works without a USB keyboard,
   - notices when the tab leaves the desk (keeps the screen awake, captures the
     page title for the shelf),
   - navigates back to the desk on the button, on a triple-tap, or from a phone.
@@ -12,6 +13,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from pathlib import Path
 
 import httpx
 
@@ -20,29 +22,16 @@ from .base import Engine
 CDP = "http://127.0.0.1:9222"
 DESK_ORIGIN = "http://127.0.0.1:8420"
 DESK_URL = f"{DESK_ORIGIN}/?kiosk#claude"
-MARKER = "__matterdesk_back__"
+KEYMARK = "__matterdesk_tools__"
+PAGE_TOOLS = (Path(__file__).with_name("page_tools.js").read_text()
+              .replace("__ORIGIN__", DESK_ORIGIN).replace("__DESK__", DESK_URL).replace("__KEYMARK__", KEYMARK))
 
-BUTTON_JS = """
-(() => {
-  if (window.top !== window || location.origin === "%(origin)s" || location.protocol === "devtools:") return;
-  const add = () => {
-    if (document.getElementById("__md_back")) return;
-    const b = document.createElement("button");
-    b.id = "__md_back";
-    b.textContent = "Back to desk";
-    b.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:2147483647;height:48px;padding:0 18px;" +
-      "border:0;border-radius:2px;background:#d49a4a;color:#1a1206;font:700 15px system-ui,sans-serif;";
-    b.addEventListener("click", (e) => {
-      e.preventDefault(); e.stopPropagation();
-      console.debug("%(marker)s");
-      setTimeout(() => { location.href = "%(desk)s"; }, 900);
-    }, true);
-    (document.body || document.documentElement).appendChild(b);
-  };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", add); else add();
-  setInterval(add, 2000);
-})();
-""" % {"origin": DESK_ORIGIN, "marker": MARKER, "desk": DESK_URL}
+# Real key events for the keys that are not plain text.
+KEYS = {
+    "Backspace": {"key": "Backspace", "code": "Backspace", "windowsVirtualKeyCode": 8},
+    "Enter": {"key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13, "text": "\r"},
+    "Tab": {"key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9},
+}
 
 
 class ViewerEngine(Engine):
@@ -89,10 +78,10 @@ class ViewerEngine(Engine):
             self.ws = ws
             self._call("Page.enable")
             self._call("Runtime.enable")
-            self._call("Page.addScriptToEvaluateOnNewDocument", source=BUTTON_JS)
+            self._call("Page.addScriptToEvaluateOnNewDocument", source=PAGE_TOOLS)
             self._navigated(target["url"])
             if self.open:   # already on a page when the desk restarted: add the button now
-                self._call("Runtime.evaluate", expression=BUTTON_JS)
+                self._call("Runtime.evaluate", expression=PAGE_TOOLS)
             self._publish(True)
             for raw in ws:
                 self._handle(json.loads(raw))
@@ -120,8 +109,18 @@ class ViewerEngine(Engine):
             self._call("Runtime.evaluate", cb=self._got_title, expression="document.title", returnByValue=True)
         elif meth == "Runtime.consoleAPICalled":
             args = p.get("args") or []
-            if args and args[0].get("value") == MARKER:
-                self.back()
+            v = args[0].get("value") if args else None
+            if isinstance(v, str) and v.startswith(KEYMARK):
+                try:
+                    msg = json.loads(v[len(KEYMARK):])
+                except ValueError:
+                    return
+                if msg.get("back"):
+                    self.back()
+                elif msg.get("text"):
+                    self.type_text(msg["text"])
+                elif msg.get("key") in KEYS:
+                    self.press(msg["key"])
 
     def _navigated(self, url: str):
         was = self.open
@@ -145,6 +144,21 @@ class ViewerEngine(Engine):
             self.hub.toast("Demo: the Pi would open this full screen")
             return
         self._call("Page.navigate", url=url)
+
+    def type_text(self, text: str):
+        """Types into whatever has focus in the kiosk page, as if from a keyboard."""
+        if not text:
+            return
+        if self.demo:
+            return
+        self._call("Input.insertText", text=text[:2000])
+
+    def press(self, name: str):
+        k = KEYS[name]
+        if self.demo:
+            return
+        self._call("Input.dispatchKeyEvent", type="keyDown", **k)
+        self._call("Input.dispatchKeyEvent", type="keyUp", **{x: y for x, y in k.items() if x != "text"})
 
     def back(self):
         if self.ws is not None:
