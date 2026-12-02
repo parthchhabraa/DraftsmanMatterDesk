@@ -95,20 +95,61 @@ class SystemEngine(Engine):
             if r.returncode != 0:
                 self.hub.note(f"backlight: {r.stderr.strip() or 'sudo refused'}", "warn")
 
+    # ---- brightness (always-on display dims instead of switching off) ----
+    def _bright_paths(self):
+        p = self.cfg.display.backlight_brightness
+        return p, os.path.join(os.path.dirname(p), "max_brightness")
+
+    def _read_brightness(self):
+        p, mx = self._bright_paths()
+        try:
+            return int(open(p).read().strip()), int(open(mx).read().strip())
+        except (OSError, ValueError):
+            return None, None
+
+    def _write_brightness(self, value: int) -> bool:
+        p, _ = self._bright_paths()
+        try:
+            with open(p, "w") as fh:   # install.sh makes this writable for the video group
+                fh.write(str(int(value)))
+            return True
+        except OSError as e:
+            if not getattr(self, "_bright_warned", False):
+                self._bright_warned = True
+                self.hub.note(f"Can't set brightness ({e.strerror}). Re-run install.sh once.", "warn")
+            return False
+
     def sleep(self):
         if self.asleep:
             return
         self.asleep = True
         self.publish_display()
-        # give the standby clock a moment to render before the light goes
-        threading.Timer(0.4, lambda: self._backlight(False)).start()
+        if self.demo:
+            pass
+        elif self.cfg.display.standby == "off":
+            # give the standby screen a moment to render before the light goes
+            threading.Timer(0.4, lambda: self._backlight(False)).start()
+        else:
+            cur, mx = self._read_brightness()
+            if cur is not None and mx:
+                self._saved_brightness = cur
+                pct = max(1, min(100, self.cfg.display.aod_brightness))
+                hr = time.localtime().tm_hour
+                d = self.cfg.display
+                if hr >= d.night_from or hr < d.day_from:
+                    pct = max(1, pct // 2)   # darker at night
+                self._write_brightness(max(1, round(mx * pct / 100)))
         self.hub.note("Screen asleep")
 
     def wake(self):
         self.last_activity = time.time()
         if not self.asleep:
             return
-        self._backlight(True)
+        if not self.demo:
+            if self.cfg.display.standby == "off":
+                self._backlight(True)
+            elif getattr(self, "_saved_brightness", None):
+                self._write_brightness(self._saved_brightness)
         self.asleep = False
         self.publish_display()
         self.hub.note("Screen awake")

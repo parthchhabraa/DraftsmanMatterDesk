@@ -13,11 +13,12 @@ a parthchhabra production
 
 | Page | What is on it |
 |---|---|
-| Home | The day dial: daylight, your plan, study done, goal ring, now hand. Now row with one-tap start for the planned block, next countdown, next task, music, brain LEDs, batteries |
+| Home | The day dial: daylight, your plan, calendar events, study done, goal ring, now hand. Now row (plan + calendar, one-tap start), next countdown, next task, music, brain LEDs, batteries |
+| Calendar | Your Google Calendar (or any iCal link): agenda for three weeks and a month view, a chime before each event |
 | Study | **Sprint** ring timer with Lock-in. **Plan** your routine (fixed blocks like school, study blocks). **Insights**: 14-day chart, 30-day subject split, heatmap. **Mock scores** plotted against your target |
 | Brain | draftsmanbrain CPU/RAM/disk, every service and container with Restart, Wake desktop, Inbox |
 | Ask | Chat with the Ollama model on draftsmanbrain, streamed. Mic goes through Murmur |
-| Claude | A shelf of your Claude artifacts. Tap one and it opens full screen on the desk; Back to desk (or a triple-tap) returns. Share an artifact link from the iPhone with Send to Desk to add it |
+| Claude | A shelf of your Claude artifacts. They open full screen with a Back to desk button and a touch keyboard, so the claude.ai sign-in works without a USB keyboard. From your phone, Type on desk sends text (like the sign-in code) to the screen |
 | Network | Tailnet devices, exit node on/off and Proton exit location, AdGuard stats, home Wi-Fi map with block, the DPN hotspot with QR |
 | Devices | Mac battery/CPU/front app, Lock, Display off, Send text to clipboard, Notify, Keep awake. iPhone and iPad battery and Focus |
 | Music | Spotify now playing, transport, volume, playlists, output device. AirPlay receiver |
@@ -27,6 +28,10 @@ a parthchhabra production
 **Lock-in** is the headline feature: start a sprint with Lock-in on (or turn on the
 Study Focus on the iPhone) and AdGuard blocks Instagram, YouTube and the rest on
 every device on the tailnet until the sprint ends. Optional: start a playlist, lock the Mac.
+
+**Always-on display**: when the desk is idle it dims to a black screen with outline widgets
+(time, what is next, the month, study ring, weather, next alarm, music) and slow-moving traces
+in the background. Tap to wake. `[display] standby = "off"` switches the backlight off instead.
 
 ## How it fits together
 
@@ -96,6 +101,19 @@ pip install -r requirements.txt
 python -m desk demo        # fake data, http://127.0.0.1:8420/?kiosk shows the Pi layout
 python -m pytest tests -q
 ```
+
+### Your calendar
+
+In Google Calendar on the Mac: Settings, click the calendar on the left, scroll to
+**Secret address in iCal format**, copy it. Put it in `config/desk.toml`:
+
+```
+[calendar]
+ics_urls = ["https://calendar.google.com/calendar/ical/.../basic.ics"]
+names = ["Personal"]
+```
+
+Add one link per calendar. Then `sudo systemctl restart matterdesk`.
 
 ## Updating
 

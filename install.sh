@@ -46,7 +46,15 @@ cat <<SUDO | sudo tee /etc/sudoers.d/matterdesk >/dev/null
 $ME ALL=(root) NOPASSWD: /usr/bin/sh -c echo [01] > /sys/class/backlight/*, /usr/bin/systemctl reboot, /usr/bin/systemctl poweroff, /usr/bin/systemctl restart matterdesk.service, /usr/bin/systemctl restart dnsmasq, /usr/bin/systemctl restart hostapd, /usr/bin/systemctl stop hostapd dnsmasq, /usr/bin/systemctl unmask hostapd, /usr/bin/nmcli, /usr/sbin/iptables, /usr/sbin/sysctl -w net.ipv4.ip_forward=1, /usr/sbin/ip, /usr/bin/ip, /usr/bin/wg-quick, /usr/bin/install -m 600 * /etc/hostapd/hostapd.conf, /usr/bin/install -m 600 * /etc/dnsmasq.d/dpn.conf
 SUDO
 sudo chmod 440 /etc/sudoers.d/matterdesk && sudo visudo -cf /etc/sudoers.d/matterdesk >/dev/null
-sudo usermod -aG input "$ME"
+sudo usermod -aG input,video "$ME"
+# brightness for the always-on display: writable by the video group, now and after every boot
+echo 'SUBSYSTEM=="backlight", RUN+="/bin/sh -c '"'"'chgrp video /sys%p/brightness /sys%p/bl_power; chmod g+w /sys%p/brightness /sys%p/bl_power'"'"'"' \
+  | sudo tee /etc/udev/rules.d/90-matterdesk-backlight.rules >/dev/null
+for b in /sys/class/backlight/*; do sudo chgrp video "$b/brightness" "$b/bl_power" 2>/dev/null; sudo chmod g+w "$b/brightness" "$b/bl_power" 2>/dev/null; done
+BL=$(ls -d /sys/class/backlight/* 2>/dev/null | head -1)
+if [ -n "$BL" ] && [ "$BL" != "/sys/class/backlight/10-0045" ]; then
+  sed -i "s|/sys/class/backlight/10-0045|$BL|g" config/desk.toml && echo "backlight is $BL"
+fi
 
 say "desk service"
 WL=$(ls /run/user/$UID_ 2>/dev/null | grep -m1 '^wayland-[0-9]$' || echo wayland-0)

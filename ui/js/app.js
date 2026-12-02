@@ -1,5 +1,6 @@
 import { $, S, api, clockText, emit, h, hm, led, sound, toast, watch } from "./core.js";
 import { KIOSK } from "./osk.js";
+import { showAOD } from "./aod.js";
 import home from "./screens/home.js";
 import study from "./screens/study.js";
 import brain from "./screens/brain.js";
@@ -80,19 +81,10 @@ function applyTheme() {
 }
 
 // ---------------------------------------------------------------- standby (Pi only)
-let standbyTimer;
 function standby(asleep) {
-  const el = $("#standby");
-  if (!KIOSK) return;
-  el.hidden = !asleep;
-  clearInterval(standbyTimer);
-  if (!asleep) return;
-  const t = el.firstElementChild;
-  const move = () => {
-    t.textContent = clockText(new Date());
-    t.style.left = `${40 + Math.random() * (innerWidth - 220)}px`; t.style.top = `${30 + Math.random() * (innerHeight - 100)}px`;
-  };
-  move(); standbyTimer = setInterval(move, 8000);
+  if (!KIOSK && !new URLSearchParams(location.search).has("aod")) return;
+  if (asleep) closeFocusView();
+  showAOD(!!asleep);
 }
 $("#standby").addEventListener("pointerdown", () => api("/api/display/wake", {}).catch(() => {}));
 

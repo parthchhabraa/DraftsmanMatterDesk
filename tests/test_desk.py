@@ -164,3 +164,13 @@ def test_sprint_end_rings_and_scores(app):
         assert c.post("/api/scores", json={"name": "bad", "score": 900}).status_code == 400
         st = d.hub.get("study")
         assert len(st["days14"]) == 14 and st["score_target"] == 150
+
+
+def test_calendar_demo_and_type_on_desk(app):
+    with TestClient(app, client=("100.64.1.9", 5000)) as c:
+        cal = app.state.desk.hub.get("calendar")
+        assert cal["configured"] and any(e["all_day"] for e in cal["events"]) and any(not e["all_day"] for e in cal["events"])
+        # nothing open on the desk screen: typing from a phone is refused clearly
+        r = c.post("/api/viewer/type", json={"text": "hi"}, headers={"X-Device-Key": "device-secret"})
+        assert r.status_code == 409
+        assert c.post("/api/viewer/type", json={"text": "hi"}).status_code == 401
