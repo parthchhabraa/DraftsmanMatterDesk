@@ -131,9 +131,12 @@ function connect() {
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.snapshot) {
+      // reconnected after an update: load the new screens instead of keeping the old ones
+      if ($(".ota") && booted) { location.reload(); return; }
       S.state = m.snapshot; S.logs = m.logs || []; S.connected = true; retry = 0;
       clearTimeout(offlineTimer); $(".offline-banner")?.remove();
       applyTheme(); standby(S.state.display?.asleep); ring(S.state.ring);
+      ota(S.state.ota || null);
       if (!current) go(location.hash.slice(1) || "home"); else go(current.id);
       railLeds(); bootDone();
       return;
