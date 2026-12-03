@@ -176,6 +176,48 @@ def _apply(obj, data: dict):
             setattr(obj, f.name, val)
 
 
+def _toml_str(v: str) -> str:
+    return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def save_section(section: str, values: dict, path: Path | None = None):
+    """Rewrite one [section] of desk.toml in place, keeping every other line as it is."""
+    path = Path(path) if path else CONFIG_PATH
+    text = path.read_text() if path.exists() else ""
+    lines = []
+    for k, v in values.items():
+        if isinstance(v, list):
+            val = "[" + ", ".join(_toml_str(str(x)) for x in v) + "]"
+        elif isinstance(v, bool):
+            val = "true" if v else "false"
+        elif isinstance(v, (int, float)):
+            val = str(v)
+        else:
+            val = _toml_str(str(v))
+        lines.append(f"{k} = {val}")
+    block = f"[{section}]\n" + "\n".join(lines) + "\n"
+    out, skipping, done = [], False, False
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]") and not stripped.startswith("[["):
+            if stripped == f"[{section}]":
+                skipping, done = True, True
+                out.append(block + "\n")
+                continue
+            skipping = False
+        if not skipping:
+            out.append(line)
+    if not done:
+        out.append(("\n" if out and not out[-1].endswith("\n\n") else "") + block)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text("".join(out))
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+    with open(path, "rb") as fh:   # refuse to leave a file that no longer parses
+        tomllib.load(fh)
+
+
 def load_config(path: Path | None = None) -> Config:
     cfg = Config()
     path = Path(path) if path else CONFIG_PATH

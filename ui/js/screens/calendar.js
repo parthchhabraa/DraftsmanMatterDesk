@@ -1,4 +1,5 @@
-import { S, act, api, clockText, h, put, skLines } from "../core.js";
+import { S, act, api, clockText, confirmBox, h, put, skLines } from "../core.js";
+import { textInput } from "../osk.js";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -51,9 +52,22 @@ function agenda(st) {
   return h("div.scroll.grow", !cal.configured ? notLinked() : null, ...groups);
 }
 
+async function linkCalendar() {
+  const cal = S.state.calendar || {};
+  if (cal.configured) {
+    const n = (cal.hosts || []).length;
+    const keep = await confirmBox(`${n} calendar link${n === 1 ? "" : "s"} saved (${(cal.names || []).join(", ")}). Remove them all?`, "Remove", { danger: true });
+    if (keep) act(null, () => api("/api/calendar/sources", { urls: [], names: [] }), "Calendar links removed");
+    return;
+  }
+  const url = await textInput("Secret iCal address", "", { placeholder: "https://calendar.google.com/calendar/ical/...", goLabel: "Save", multiline: true });
+  if (!url?.trim()) return;
+  act(null, () => api("/api/calendar/sources", { urls: [url.trim()], names: ["Personal"] }), "Calendar linked. Reading it now");
+}
+
 function notLinked() {
   return h("div.empty", h("b", "Your calendar is not linked yet. "),
-    "In Google Calendar on your Mac: Settings, click your calendar, copy \"Secret address in iCal format\", and put it in config/desk.toml under [calendar] ics_urls. Your plan blocks still show here.");
+    "In Google Calendar on your Mac: Settings, click your calendar, copy \"Secret address in iCal format\", then tap Link calendar. Your plan blocks still show here.");
 }
 
 function monthGrid(st) {
@@ -91,6 +105,7 @@ function paintKeys(st) {
     h("button.pad.ghost.grow", { "aria-label": "Next month", onclick: () => { const m = month || new Date(); month = new Date(m.getFullYear(), m.getMonth() + 1, 1); repaint(); } }, "Next")),
     h("button.pad.ghost", { onclick: () => { month = null; picked = null; repaint(); } }, "Today"));
   k.push(h("div.spacer"));
+  if (!S.state.meta?.demo) k.push(h("button.pad.ghost", { onclick: linkCalendar }, cal.configured ? "Calendar links" : "Link calendar"));
   if (cal.configured) {
     if (cal.error) k.push(h("div.klabel.warn-t", `Could not read ${cal.error}`));
     k.push(h("div.klabel", cal.updated ? `Synced ${at(cal.updated)}` : "Syncing"),

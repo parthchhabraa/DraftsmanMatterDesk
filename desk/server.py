@@ -247,6 +247,14 @@ def create_app(cfg: Config, desk: Desk | None = None) -> FastAPI:
         desk.calendar.spawn(desk.calendar.refresh)
         return {"ok": True}
 
+    @app.post("/api/calendar/sources", dependencies=U)
+    def calendar_sources(urls: list[str] = Body(...), names: list[str] = Body(default_factory=list)):
+        if cfg.demo:
+            raise HTTPException(400, "Demo mode does not save settings")
+        run(desk.calendar.set_sources, urls[:6], [n.strip()[:30] for n in names])
+        hub.note(f"Calendar links saved ({len([u for u in urls if u.strip()])})")
+        return {"ok": True, "count": len(desk.calendar.sources)}
+
     @app.post("/api/plan", dependencies=U)
     def plan_save(block: dict = Body(..., embed=True)):
         return {"id": run(s.save_block, block)}

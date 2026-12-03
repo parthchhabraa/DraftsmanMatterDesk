@@ -43,14 +43,40 @@ class CalendarEngine(Engine):
             self._publish(None)
         elif not self.sources:
             self.hub.publish("calendar", {"configured": False, "events": []})
-            return
         else:
+            self._polling = True
             self.every(600, self.refresh)
         self.every(30, self._remind, first_delay=5)
 
+    def set_sources(self, urls: list[str], names: list[str]):
+        """Called from the desk's settings: save the links to desk.toml and start reading them now."""
+        clean = []
+        for u in urls:
+            u = u.strip().replace("webcal://", "https://", 1)
+            if not u:
+                continue
+            if not u.startswith("https://"):
+                raise ValueError("Calendar links must start with https://")
+            clean.append(u)
+        from ..config import save_section
+        save_section("calendar", {"ics_urls": clean, "names": names[:len(clean)], "remind_min": self.remind_min})
+        self.sources, self.names = clean, names[:len(clean)]
+        if not clean:
+            self.events = []
+            self.hub.publish("calendar", {"configured": False, "events": []})
+            return
+        if not getattr(self, "_polling", False):
+            self._polling = True
+            self.every(600, self.refresh, first_delay=600)
+        self.spawn(self.refresh)
+
     def _publish(self, error):
+        hosts = []
+        for u in self.sources:   # what the screen may show about each link: never the secret path
+            h = u.split("/")[2] if "//" in u else "link"
+            hosts.append("Google Calendar" if "google.com" in h else h)
         self.hub.publish("calendar", {"configured": True, "events": self.events, "error": error,
-                                      "updated": int(time.time()), "names": self._names()})
+                                      "updated": int(time.time()), "names": self._names(), "hosts": hosts})
 
     def _names(self):
         return [self.names[i] if i < len(self.names) else f"Calendar {i + 1}" for i in range(len(self.sources) or 1)]

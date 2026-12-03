@@ -174,3 +174,18 @@ def test_calendar_demo_and_type_on_desk(app):
         r = c.post("/api/viewer/type", json={"text": "hi"}, headers={"X-Device-Key": "device-secret"})
         assert r.status_code == 409
         assert c.post("/api/viewer/type", json={"text": "hi"}).status_code == 401
+
+
+def test_save_calendar_section_keeps_rest(tmp_path):
+    import tomllib
+    from desk.config import save_section
+    p = tmp_path / "desk.toml"
+    p.write_text('owner = "P"\n\n[brain]\nurl = "https://b"\ntoken = "t"\n\n[calendar]\nics_urls = []\nremind_min = 10\n\n[ota]\nbranch = "v6"\n')
+    save_section("calendar", {"ics_urls": ["https://calendar.google.com/calendar/ical/x%40gmail.com/private-ab/basic.ics"], "names": ["Personal"], "remind_min": 10}, p)
+    d = tomllib.loads(p.read_text())
+    assert d["brain"]["token"] == "t" and d["ota"]["branch"] == "v6" and d["owner"] == "P"
+    assert d["calendar"]["ics_urls"][0].endswith("basic.ics") and d["calendar"]["names"] == ["Personal"]
+    q = tmp_path / "old.toml"
+    q.write_text('[brain]\nurl = "x"\n')     # an older desk.toml with no [calendar] yet
+    save_section("calendar", {"ics_urls": ["https://a/b.ics"]}, q)
+    assert tomllib.loads(q.read_text())["calendar"]["ics_urls"] == ["https://a/b.ics"]
